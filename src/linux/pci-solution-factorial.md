@@ -211,3 +211,42 @@ kernel::module_pci_driver! {
     license: "GPL v2",
 }
 ```
+
+## Stretch Goal: Synchronizing Access with `Mutex`
+
+To serialize concurrent `compute_factorial` calls, add a pinned `Mutex<()>` to `EduDrmData` and hold its guard across the register write, poll, and read:
+
+```diff
+-    sync::aref::ARef,
++    sync::{aref::ARef, new_mutex, Mutex},
+@@
+ #[pin_data]
+ struct EduDrmData<'drm> {
+     bar: pci::Bar<'drm, { regs::END }>,
++    #[pin]
++    fact_lock: Mutex<()>,
+ }
+@@
+     fn compute_factorial(
+         _dev: &drm::Device<EduDriver, Registered>,
+         reg_data: &EduDrmData<'_>,
+         arg: &mut uapi::drm_edu_compute_factorial,
+         _file: &drm::File<Self>,
+     ) -> Result<u32> {
++        let _guard = reg_data.fact_lock.lock();
+         let bar = &reg_data.bar;
+         bar.write(regs::FACTORIAL, arg.val);
+@@
+-            let reg_data = try_pin_init!(EduDrmData { bar });
++            let reg_data = try_pin_init!(EduDrmData {
++                bar,
++                fact_lock <- new_mutex!(()),
++            });
+```
+
+<details>
+
+- Point out `let _guard = reg_data.fact_lock.lock();` (not `let _ = ...`, which drops the guard immediately!).
+- Since `read_poll_timeout` sleeps, using a `Mutex` (a sleeping lock) rather than a `SpinLock` is essential here.
+
+</details>

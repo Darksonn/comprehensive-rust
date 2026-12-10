@@ -15,9 +15,9 @@ In this exercise, you will inspect the starter PCI DRM driver for the QEMU `edu`
 
 1. **Inspect the Starter Stub:**
    - Open [`samples/rust/rust_driver_pci_edu_drm.rs`](https://github.com/Darksonn/linux/blob/rfl-course-edu/samples/rust/rust_driver_pci_edu_drm.rs).
-   - Notice that `PCI_TABLE` (`pci::Vendor::QEMU`, `0x11e8`), `EduDriver::probe`, and `EduDrmData<'drm>` (holding `bar: pci::Bar<'drm, { regs::END }>`) are already set up for you.
+   - Notice that `PCI_TABLE` (`pci::Vendor::QEMU`, `0x11e8`), `EduDriver::probe`, and `EduDrmData<'drm>` (holding `bar: pci::Bar<'drm, { regs::END }>`) are already set up for you. (Ignore the empty `register!` block in `mod regs` for now—we will cover MMIO registers this afternoon.)
 2. **Add the Dummy `GET_ID` IOCTL:**
-   - Declare `EDU_GET_ID` in `kernel::declare_drm_ioctls!`.
+   - Declare `EDU_GET_ID` in `kernel::declare_drm_ioctls!` (the macro automatically prepends `DRM_IOCTL_` to look up `uapi::DRM_IOCTL_EDU_GET_ID`).
    - Implement `EduFile::get_id` so that it sets `arg.id = 0x12345678` and returns `Ok(0)`.
 3. **Compile and Probe in QEMU:**
    - Build just the exercise module on the host:

@@ -50,6 +50,18 @@ let reg_data = try_pin_init!(TestDrmData {
 });
 ```
 
+## Writing an Interrupt Handler
+
+`Handler::handle(&self)` runs in **hardirq (atomic) context** and returns an `irq::IrqReturn`:
+
+- **`IrqReturn::None`** (`IRQ_NONE`): This device did not raise the interrupt (essential when sharing an IRQ line via `irq::Flags::SHARED`).
+- **`IrqReturn::Handled`** (`IRQ_HANDLED`): This device raised the interrupt and we handled it.
+
+What to put in `handle(&self)`:
+- Read the device's interrupt status register; if no bits are set, return `IrqReturn::None`.
+- Acknowledge/clear the interrupt in hardware so it stops firing, and wake/notify any waiters or record minimal state.
+- **Never sleep** (no `Mutex`, no `GFP_KERNEL`, no blocking I/O). Share mutable state with process context using `SpinLockIrq` or atomics, and defer heavy or sleeping work to a `ThreadedRegistration` or workqueue.
+
 <details>
 
 - **Self-referential `#[pin_data]` field lifetimes (`'vectors`, `'bar`):**

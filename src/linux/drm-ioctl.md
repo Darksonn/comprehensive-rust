@@ -24,6 +24,7 @@ In `impl drm::Driver for EduDriver`:
 
 ```rust,ignore
     kernel::declare_drm_ioctls! {
+        // The macro automatically prepends `DRM_IOCTL_` (i.e. `uapi::DRM_IOCTL_EDU_GET_ID`).
         (EDU_GET_ID, drm_edu_get_id, ioctl::RENDER_ALLOW, EduFile::get_id),
     }
 ```
@@ -50,7 +51,7 @@ impl EduFile {
 - **What `declare_drm_ioctls!` checks at compile time:**
   - Prepends `DRM_IOCTL_` to `EDU_GET_ID`.
   - Asserts at compile time that `size_of::<uapi::drm_edu_get_id>()` matches `_IOC_SIZE(DRM_IOCTL_EDU_GET_ID)`.
-  - Copies the user-space argument into a kernel stack struct, passes `&mut uapi::drm_edu_get_id` to `EduFile::get_id`, and copies it back to user space on `Ok` (if `DRM_IOR` / `DRM_IOWR`).
+  - Copies the user-space argument into a kernel stack struct, passes `&mut uapi::drm_edu_get_id` to `EduFile::get_id` (always `&mut`, even for `DRM_IOW`), and copies it back to user space on `Ok` only when the IOCTL uses `DRM_IOR` / `DRM_IOWR`.
 - Point out `&EduDrmData<'_>`: DRM acquires its SRCU lock before calling `get_id` and passes a shared reference to the registration data.
 
 </details>

@@ -57,5 +57,6 @@ impl EduFile {
   - **Plain typed registers (`NAME: Type @ offset;`):** Used when a register holds a single integer value (such as `DATA: u8 @ 0x08;` or `COUNT: u32 @ 0x0C;`). `bar.read(regs::COUNT)` returns `u32` directly, and `bar.write(regs::DATA, 5)` takes `u8` directly.
   - **Bitfield registers (`NAME(Type) @ offset { ... }`):** Used when a register packs multiple bitfields (such as `STATUS(u32) @ 0x20`). `bar.read(regs::STATUS)` returns a `regs::STATUS` bitfield struct whose fields are accessed via `.busy().get()` or `.mode().get()`.
   - **Raw offsets (without `register!`):** `Io` also provides `bar.read32(offset)` / `bar.write32(val, offset)` (compile-time bounds checked) and `bar.try_read32(offset)?` / `bar.try_write32(val, offset)?` (runtime bounds checked).
+- **Endianness:** `register!` itself only defines bitfields on host-endian integers (`u8`/`u16`/`u32`/`u64`, bit 0 = LSB). Endianness is handled by the `IoBackend`: `MmioBackend` calls `read{b,w,l,q}`/`write{b,w,l,q}`, which in Linux always convert between little-endian MMIO (standard for PCI) and CPU endianness. A big-endian device would use a separate `IoBackend` (wrapping `ioread*be`/`iowrite*be`, not yet in `rust/kernel/io.rs`), reusing the same `register!` definitions.
 
 </details>

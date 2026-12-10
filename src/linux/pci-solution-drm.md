@@ -34,7 +34,7 @@ mod regs {
     register! {
         base: kernel::io::Region<END>;
 
-        // TODO: Define the hardware registers here.
+        // TODO: Define the hardware registers here (covered in the afternoon MMIO section).
     }
 
     pub(super) const END: usize = 0x80;
